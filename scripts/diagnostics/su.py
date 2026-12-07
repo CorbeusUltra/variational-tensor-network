@@ -1,5 +1,6 @@
 """Run simple update and plot its convergence across a tau schedule."""
 
+from variational_tensor_network._utils.path import find_project_root
 from variational_tensor_network.simulation.simple_update import run_simple_update
 
 
@@ -28,7 +29,9 @@ def main() -> None:
     show_fig = True
     save_fig = True
 
-    run_simple_update(model_name, parameters_by_model, tiling_name, D, seed, schedule, max_sweeps=max_sweeps, initialization=initialization, verbosity=verbosity, show_fig=show_fig, save_fig=save_fig)
+    output_dir = find_project_root(__file__) / "data" / "scratch" / "su"
+
+    run_simple_update(model_name, parameters_by_model, tiling_name, D, seed, schedule, max_sweeps=max_sweeps, output_dir=output_dir, initialization=initialization, verbosity=verbosity, show_fig=show_fig, save_fig=save_fig)
 
 
 if __name__ == "__main__":

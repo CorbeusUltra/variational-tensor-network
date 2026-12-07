@@ -1,7 +1,8 @@
 """Check uniform-state agreement between single-site and multisite CTMRG."""
 
-import torch # noqa: I001
 from time import perf_counter
+
+import torch
 
 from variational_tensor_network import initialize
 from variational_tensor_network.ctmrg import all_moves, all_moves_sites

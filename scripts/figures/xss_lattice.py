@@ -13,6 +13,7 @@ from shastry_sutherland_bilayer_visualization.geometry import plane_position
 from shastry_sutherland_bilayer_visualization.lattice import build_lattice
 
 from variational_tensor_network._utils.path import find_project_root
+from variational_tensor_network.campaign import read_results
 from variational_tensor_network.tilings import TILINGS
 
 root = find_project_root(__file__)
@@ -21,7 +22,12 @@ root = find_project_root(__file__)
 # canted state  : "8c490f73ced8606f215d99cddc8e6a73ed6d66b04ec2438f7be00fb769bfab74/scan.json"  # h=2.17
 # m=1 plateau   : "19a8b80c18d16ca45738bbe52cb36dd4e67373a1dbd1f4c2692d00eb9f35442e/scan.json"  # h=2.5
 
-scan_path = root / "data/campaigns/D3-lowest-energy/ctmrg" / "8c490f73ced8606f215d99cddc8e6a73ed6d66b04ec2438f7be00fb769bfab74/scan.json"
+
+settings, campaign_dir = read_results(root)
+scan_id = settings["point"]["scan_id"]
+scan_path = campaign_dir / "ctmrg" / scan_id / "scan.json"
+
+scan_path = root / "data" / ".archives" / "campaigns" / "D3-lowest-energy" / "ctmrg" / "8c490f73ced8606f215d99cddc8e6a73ed6d66b04ec2438f7be00fb769bfab74/scan.json"
 
 scan = json.loads(Path(scan_path).read_text(encoding="utf-8"))
 
@@ -111,7 +117,7 @@ ax.set_aspect("equal")
 ax.set_axis_off()
 ax.margins(0.12)
 
-labels = {"JD": r"$J_D$", "J": r"$J_1$", "J2": r"$J_2$"}
+labels = {"JD": r"$J_D$", "J1": r"$J_1$", "J2": r"$J_2$"}
 
 handles = [Line2D([], [], color="0.25", linewidth=width, linestyle=linestyle, label=labels[family]) for family, (width, linestyle, _) in styles.items()]
 ax.legend(handles=handles, loc="upper center",

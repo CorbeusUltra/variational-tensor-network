@@ -7,19 +7,22 @@ import torch
 from torch import Tensor, ones, rand
 from torch.linalg import vector_norm
 
-from .objects import BondOperators, BondWeights, Config, Environment
-from .peps import TensorSites, double_layer
+from .defaults import (
+    DEFAULT_CTMRG_BOUNDARY_METHOD,
+    DEFAULT_CTMRG_ENV_METHOD,
+    DEFAULT_SU_INITIAL_METHOD,
+)
+from .objects import BondOperators, BondWeights, Config, Environment, EnvSites
+from .peps import TensorSites
 from .simple_update import simple_update_gates, simple_update_sweep
 from .tilings import Site, UnitCellCoord
-
-torch.set_default_dtype(torch.float64)
 
 type InitMethod = Literal["random", "ones"]
 type EnvInitMethod = InitMethod | Literal["from_bulk"]
 _InitMethodChoices = ", ".join(repr(name) for name in get_args(InitMethod.__value__))
 
 
-def initial_a(config: Config, method: InitMethod = "random") -> Tensor:
+def initial_a(config: Config, method: InitMethod = DEFAULT_SU_INITIAL_METHOD) -> Tensor:
     D, d = config.D, config.d
     if method == "random":
         a = rand(D,D,D,D,d)
@@ -30,11 +33,11 @@ def initial_a(config: Config, method: InitMethod = "random") -> Tensor:
     return a / vector_norm(a)
 
 
-def initial_a_sites(config: Config, sites_coords: tuple[Site, ...], method: InitMethod = "random") -> TensorSites:
+def initial_a_sites(config: Config, sites_coords: tuple[Site, ...], method: InitMethod = DEFAULT_SU_INITIAL_METHOD) -> TensorSites:
     return {site: initial_a(config, method=method) for site in sites_coords}
 
 
-def initial_bond_weights(a_sites: TensorSites, method: InitMethod = "random") -> BondWeights:
+def initial_bond_weights(a_sites: TensorSites, method: InitMethod = DEFAULT_SU_INITIAL_METHOD) -> BondWeights:
     bond_weights = {}
     for site, a in a_sites.items():
         for direction, axis in (("r", 0), ("d", 3)):
@@ -49,7 +52,7 @@ def initial_bond_weights(a_sites: TensorSites, method: InitMethod = "random") ->
     return bond_weights
 
 
-def initial_simple_update_state(config: Config, sites_coords: tuple[Site, ...], method: InitMethod = "random") -> tuple[TensorSites, BondWeights]:
+def initial_simple_update_state(config: Config, sites_coords: tuple[Site, ...], method: InitMethod = DEFAULT_SU_INITIAL_METHOD) -> tuple[TensorSites, BondWeights]:
     a_sites = initial_a_sites(config, sites_coords, method=method)
     bond_weights = initial_bond_weights(a_sites, method=method)
     return a_sites, bond_weights
@@ -119,7 +122,7 @@ def initial_state_from_lower_D_svd(a_sites: TensorSites, bond_weights: BondWeigh
 
 
 
-def initial_boundary(config: Config, method: InitMethod = "ones") -> Tensor:
+def initial_boundary(config: Config, method: InitMethod = DEFAULT_CTMRG_BOUNDARY_METHOD) -> Tensor:
     """Build the initial weight vector for a fused virtual leg."""
     D2 = config.D2
     if method == "ones":
@@ -130,7 +133,7 @@ def initial_boundary(config: Config, method: InitMethod = "ones") -> Tensor:
         raise ValueError(f"Unknown initialization method {method!r}. Expected one of {_InitMethodChoices}.")
 
 
-def initial_env(delta: Tensor, A: Tensor, config: Config, method: EnvInitMethod = "from_bulk") -> Environment:
+def initial_env(delta: Tensor, A: Tensor, config: Config, method: EnvInitMethod = DEFAULT_CTMRG_ENV_METHOD) -> Environment:
     D2 = config.D2
     chi = config.chi
     if method == "from_bulk":
@@ -161,8 +164,5 @@ def initial_env(delta: Tensor, A: Tensor, config: Config, method: EnvInitMethod 
     return env
 
 
-def initial_env_sites(A_sites: TensorSites, delta: Tensor, config: Config, method: EnvInitMethod = "from_bulk") -> dict[Site, Environment]:
-    env_sites: dict[Site, Environment] = {}
-    for site, A in A_sites.items():
-        env_sites[site] = initial_env(delta, A, config, method=method)
-    return env_sites
+def initial_env_sites(A_sites: TensorSites, delta: Tensor, config: Config, method: EnvInitMethod = DEFAULT_CTMRG_ENV_METHOD) -> EnvSites:
+    return {site : initial_env(delta, A, config, method=method) for site, A in A_sites.items()}

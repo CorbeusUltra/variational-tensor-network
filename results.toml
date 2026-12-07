@@ -1,0 +1,21 @@
+campaign = "bilayer-broken-symmetry" # campaign = "frustrated-bilayer-final-test" #
+transfer = "summary"  # "summary" or "full"
+
+[plot]
+mode = "combined"     # "combined", "separate", "energy", "magnetization"
+scan = "independent"  # "independent" or "continuation"
+# D = [3]             # optional for independent scans, one D for continuation
+
+[point]
+scan_id = "19408c0f681d783044a68c46d3ab763f144d2e0244b27093f596196a78b0e47a" # converged point for "bilayer-broken-symmetry"
+# scan_id = "49e805dace579fea9f4ee81ad14d92034027bb49ef1e0eba8513fd87d38c5792" # su not converged for "frustrated-bilayer-final-test"
+# scan_id = "bc9d95a29d540053269ea58f1d93a0d73710bbe0b257390a9805e86b88fc0f0a" # wrong energy for "frustrated-bilayer-final-test"
+# scan_id = "6aaee3c22bacc8df199f5188a70d3d2a8955295cd8e0521275a6642f1d9f5b5c" # ctmrg did not converge at h=1.4 for "bilayer-broken-symmetry"
+# ctmrg_attempt = "run-uc0pcy51"
+# scan_id = "29b7b4ac08cb1f599aa6c010ac802c342d7f3e404a70f8a94743182b7e258768" # ctmrg did not converge at h=1.1 for "bilayer-broken-symmetry"
+# ctmrg_attempt = "run-qof_o4a9"
+# scan_id = "3c74478e64bb5f632d7500eb15583c7283b53fd6ebd841dd1b8aa8f6f4ee8826" # ctmrg did not converge at h=1.2 for "bilayer-broken-symmetry"
+# ctmrg_attempt = "run-h9zlfofq"
+
+# [D_scaling]
+# h = [2.0,]

@@ -20,7 +20,7 @@ def main() -> None:
         bond_weights = initial_bond_weights(a_sites)
         root = find_project_root(__file__)
         output_path = root / "outputs" / "figures" / "tilings" / "weighted" / name
-        plot_weights(sites_coords, unitcell_coord, bond_weights, title=name, show=True, output_path=output_path)
+        plot_weights(sites_coords, unitcell_coord, bond_weights, size = 4, title=name, show=False, output_path=output_path)
     print(f"\nExported {len(TILINGS)} diagrams in {perf_counter() - start:.2g} s.\n")
 
 

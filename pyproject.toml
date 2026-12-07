@@ -22,3 +22,9 @@ dev = [
     "memray>=1.20.0",
     "snakeviz>=2.2.2",
 ]
+
+[tool.ruff]
+line-length = 160
+
+[tool.ruff.lint.pycodestyle]
+max-line-length = 160

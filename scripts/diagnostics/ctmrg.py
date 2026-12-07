@@ -1,5 +1,6 @@
 """Measure a saved PEPS state at one CTMRG bond dimension."""
 
+from variational_tensor_network._utils.path import find_project_root
 from variational_tensor_network.simulation.ctmrg import run_ctmrg
 
 
@@ -27,7 +28,9 @@ def main() -> None:
     save_fig = False
     by_site = True
 
-    run_ctmrg(model_name, parameters_by_model, tiling_name, D, seed, chi=chi, max_cycles=max_ctmrg_cycles, conv_tol=conv_tol_ctmrg, verbosity=verbosity, show_fig=show_fig, save_fig=save_fig, by_site=by_site)
+    output_dir = find_project_root(__file__) / "data" / "scratch" / "ctmrg"
+
+    run_ctmrg(model_name, parameters_by_model, tiling_name, D, seed, output_dir=output_dir, chi=chi, max_cycles=max_ctmrg_cycles, conv_tol=conv_tol_ctmrg, verbosity=verbosity, show_fig=show_fig, save_fig=save_fig, by_site=by_site)
 
 
 if __name__ == "__main__":

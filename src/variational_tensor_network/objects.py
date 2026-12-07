@@ -7,6 +7,7 @@ from typing import Literal
 import torch
 from torch import Tensor
 
+from .defaults import DEFAULT_TENSOR_DTYPE
 from .tilings import Site
 
 type Direction = Literal["r", "d"]
@@ -15,7 +16,7 @@ type BondOperators = Tensor | dict[tuple[Site, Direction], Tensor]
 type EnvSites = dict[Site, Environment]
 
 
-torch.set_default_dtype(torch.float64)
+torch.set_default_dtype(DEFAULT_TENSOR_DTYPE)
 
 
 @dataclass

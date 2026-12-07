@@ -22,8 +22,8 @@ def plot_ctmrg_convergence_max(errors: list[float], title: str = "", show: bool 
     finish_plot(fig, title=title, show=show, output_path=output_path)
 
 
-def plot_ctmrg_convergence_by_site(errors: list[Tensor], tolerance: float, sites_coords: tuple[Site, ...], unitcell_coord: UnitCellCoord, title: str = "", show: bool = False, output_path: Path | None = None) -> None:
-    errors_array = torch.stack(errors).numpy()
+def plot_ctmrg_convergence_by_site(errors: Tensor, tolerance: float, sites_coords: tuple[Site, ...], unitcell_coord: UnitCellCoord, title: str = "", show: bool = False, output_path: Path | None = None) -> None:
+    errors_array = errors.numpy()
     cycles = range(2, len(errors) + 2)
     fig, ax = plt.subplots()
     for i, site in enumerate(sites_coords):
@@ -61,20 +61,18 @@ def plot_ctmrg_convergence_by_site(errors: list[Tensor], tolerance: float, sites
 
 def plot_ctmrg_convergence(result: dict[str, Any], *, by_site: bool = False, show: bool = False, output_path: Path | None = None) -> None:
     info = result["info_ctmrg"]
-    errors = info["error_history"]
-    if not errors:
-        print("No CTMRG cycle history.")
-        return
+    history = info["error_history"]
+    errors = torch.tensor([[float("nan") if value is None else value for value in cycle] for cycle in history])
     title = rf"CTMRG | $\chi={info['chi']}$ | {info['status']}"
     if by_site:
         tiling = result["metadata"]["su_metadata"]["tiling"]
         _, unitcell_coord = TILINGS[tiling]
-        sites_coords = tuple(site for site, direction in info["bond_rdms"] if direction == "r")
+        sites_coords = tuple(tuple(site) for site in info["sites"])
         if output_path is not None:
             output_path = output_path.with_name(f"{output_path.name}_by_site")
         plot_ctmrg_convergence_by_site(errors, info["tolerance"], sites_coords, unitcell_coord, title=title, show=show, output_path=output_path)
         return
-    plot_ctmrg_convergence_max([error.max().item() for error in errors], title=title, tolerance=info["tolerance"], show=show, output_path=output_path)
+    plot_ctmrg_convergence_max(errors.amax(dim=1).tolist(), title=title, tolerance=info["tolerance"], show=show, output_path=output_path)
 
 
 def plot_energy_vs_chi(chi_values: list[int], energies: list[float], title: str = "", show: bool = False, output_path: Path | None = None) -> None:

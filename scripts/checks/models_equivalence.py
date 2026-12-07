@@ -1,10 +1,10 @@
 """Compare zero-field Heisenberg and FFB bonds against independent references."""
 
-from time import perf_counter  # noqa: I001
+from time import perf_counter
 
 import torch
 
-from variational_tensor_network.models import heisenberg_bond, heisenberg_bond_bis, ffb_bond, ffb_bond_bis
+from variational_tensor_network.models import ffb_bond, ffb_bond_bis, heisenberg_bond, heisenberg_bond_bis
 
 
 def check_heisenberg() -> None:
@@ -26,7 +26,6 @@ def check_ffb() -> None:
 
 def main() -> None:
     start = perf_counter()
-    torch.set_default_dtype(torch.float64)
 
     check_heisenberg()
     print("\nHeisenberg | zero-field reference comparison: OK")

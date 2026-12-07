@@ -1,0 +1,29 @@
+[campaign]
+name = "bilayer-broken-symmetry"
+
+[model]
+name = "bilayer"
+tiling = "abcd"
+
+[model.couplings]
+JD = 1.0
+J1 = 0.35
+J2 = 0.25
+
+[grid]
+D = [2, 3]
+h = {start = 0.0, stop = 3.1, step = 0.1}
+
+# [scan]
+# mode = "independent"
+
+[initialization]
+method = "auto"
+min_source_D = 2
+
+# [su]
+# seed = 1
+
+# [ctmrg]
+# max_ctmrg_cycles = 2000
+# required_stable_chi_iteration = 2

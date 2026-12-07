@@ -23,7 +23,7 @@ def main() -> None:
         print()
         root = find_project_root(__file__)
         output_path = root / "outputs" / "figures" / "tilings" / "not_weighted" / name
-        plot_tiling(sites_coords, unitcell_coord, size=6, title=name, show=True, output_path=output_path)
+        plot_tiling(sites_coords, unitcell_coord, size=2, title=name, show=False, output_path=output_path)
     print(f"\nExported {len(TILINGS)} diagrams in {perf_counter() - start:.2f} s.\n")
 
 

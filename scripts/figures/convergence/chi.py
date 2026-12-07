@@ -7,6 +7,7 @@ from pathlib import Path
 import torch
 
 from variational_tensor_network._utils.path import find_project_root
+from variational_tensor_network.campaign import read_results
 from variational_tensor_network.plots.ctmrg import plot_energy_vs_chi
 
 
@@ -33,21 +34,29 @@ def read_energy_vs_chi(scan_path: Path) -> dict[int, float]:
 
 
 def main() -> None:
-    root = find_project_root(__file__)
-    scan_id = "a3a01a903774d84d02c07cc794a8211ef738dab3e454efe6564ba21728037069" # "d1a5f6bd94012508a4c48f0365ec4b2848392fef343f89d0e074fed736cc806a"
-    scan_path = root / "data" / "ctmrg" / scan_id / "scan.json"
     show_fig = True
     save_fig = False
-
+    
+    root = find_project_root(__file__)
+    settings, campaign_dir = read_results(root)
+    point = settings["point"]
+    scan_id = point["scan_id"]
+    point_dir = campaign_dir / "ctmrg" / scan_id
+    attempt_name = point.get("ctmrg_attempt")
+    scan_dir = point_dir / "attempts" / attempt_name if attempt_name else point_dir
+    scan_path = scan_dir / "scan.json"
     if not (show_fig or save_fig):
         return
     if not scan_path.is_file():
         print(f"Missing scan summary: {scan_path}")
         return
     energies = read_energy_vs_chi(scan_path)
+    if not energies:
+        print(f"No converged CTMRG energies to plot in {scan_path}")
+        return
     chi_values = sorted(energies)
-    output_dir = root / "outputs" / "figures" / "ctmrg" / scan_id
-    plot_energy_vs_chi(chi_values, [energies[chi] for chi in chi_values], show=show_fig, output_path=output_dir / "energy_vs_chi" if save_fig else None)
+    output_path = campaign_dir / "figures" / "chi" / scan_id if save_fig else None
+    plot_energy_vs_chi(chi_values, [energies[chi] for chi in chi_values], show=show_fig, output_path=output_path)
 
 
 if __name__ == "__main__":

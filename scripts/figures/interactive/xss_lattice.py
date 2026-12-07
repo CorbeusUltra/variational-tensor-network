@@ -30,7 +30,7 @@ ENERGY = "energy_per_spin"
 MAGNETIZATION = "m_z_over_m_sat"
 BOND_STYLES = {
     "JD": (2.5, "-", 3, r"$J_D$"),
-    "J": (1.3, "-", 2, r"$J_1$"),
+    "J1": (1.3, "-", 2, r"$J_1$"),
     "J2": (1.3, ":", 1, r"$J_2$"),
 }
 MOMENT_THRESHOLD = 1e-9

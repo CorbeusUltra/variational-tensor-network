@@ -1,131 +1,87 @@
-import os
-import sys
+import argparse
 from pathlib import Path
-from pprint import pp
-from typing import Any, Literal
 
-from variational_tensor_network._utils.path import campaign_start_D
+from variational_tensor_network._utils.path import find_project_root
+from variational_tensor_network.campaign import prepare_campaign, read_campaign, work_units
+from variational_tensor_network.simulation.chi_scan import run_chi_scan
+from variational_tensor_network.simulation.simple_update import is_usable_su_state, run_simple_update
 
 
-def run_magnetization_point(D: int = 2, h: float = 3, *, source_path: Path | None = None, sweep_direction: Literal["up", "down"] | None = None) -> dict[str, Any]:
-    from variational_tensor_network.simulation.chi_scan import run_chi_scan
-    model_name = "x_shastry_sutherland"  # "heisenberg", "shastry_sutherland", "ffb", "x_shastry_sutherland"
-    JD = 1.0
-    J = JD *.25
-    J1 = JD * .35
-    J2 = JD * .25
-    parameters_by_model = {
-        "heisenberg":           {"J": J, "h": h},  # Expected energy per spin : −0.669441857(7) * J
-        "shastry_sutherland":   {"JD": JD, "J": J, "h": h},  # Expected energy per spin : -3/8 * JD  valid for J/JD <≈ 0.429(6)
-        "ffb":                  {"JD": JD, "J": J, "h": h},  # Expected energy per spin : -3/8 * JD  valid for J/JD <≈ 0,675(2)
-        "x_shastry_sutherland": {"JD": JD, "J1": J1, "J2": J2, "h": h}, 
-    }
-    tiling_name = "abcd"  # "checkerboard", "abcd", "rectangle_2x3"
-    seed = 2 if campaign_start_D() == 4 else 1
-
-    conv_tol_chi = 1e-6
-    max_chi_iterations = 20
-    required_stable_chi_iteration = 2
-    conv_tol_ctmrg = 1e-7
-    max_ctmrg_cycles = 2000
-
-    verbosity = 2
-    show_fig = False
-    save_fig = False
-
-    initialization = None
-    if os.environ.get("VTN_CAMPAIGN") == "D3-lowest-energy":
-        initialization = "lower_D_svd"
-    elif sweep_direction is not None and source_path is not None:
-        initialization = "nearby_h"
-    su_state_path = None
-    if initialization is not None or sweep_direction is not None:
-        from variational_tensor_network.simulation.simple_update import is_usable_su_state, run_simple_update  # noqa: I001
-        su_state_path, state = run_simple_update(model_name, parameters_by_model, tiling_name, D, seed, initialization=initialization, source_path=source_path, sweep_direction=sweep_direction, verbosity=verbosity, show_fig=False, save_fig=False)
+def run_unit(output_dir: Path, config: dict, points: list[dict]) -> None:
+    model = config["model"]["name"]
+    tiling = config["model"]["tiling"]
+    couplings = config["model"]["couplings"]
+    su = config["su"]
+    initialization = config["initialization"]
+    schedule = tuple(tuple(stage) for stage in su["schedule"])
+    previous_checkpoint = None
+    for point in points:
+        D, h = point["D"], point["h"]
+        parameters = {model: {**couplings, "h": h}}
+        method = initialization["method"]
+        if previous_checkpoint is not None:
+            method = "nearby_h"
+        if method == "auto":
+            method = None
+        print(f"D={D} | h={h:g}", flush=True)
+        checkpoint, state = run_simple_update(model, parameters, tiling, D, su["seed"], schedule, output_dir=output_dir, min_source_D=initialization["min_source_D"], max_sweeps=su["max_sweeps"], initialization=method, source_path=previous_checkpoint, sweep_direction=point["sweep_direction"])
         if not is_usable_su_state(state):
-            return {"status": "su_failed", "su_state_path": su_state_path}
-    result = run_chi_scan(model_name, parameters_by_model, tiling_name, D, seed, max_chi_iterations=max_chi_iterations , conv_tol_chi=conv_tol_chi, required_stable_chi_iteration=required_stable_chi_iteration, max_ctmrg_cycles=max_ctmrg_cycles, conv_tol_ctmrg=conv_tol_ctmrg, su_state_path=su_state_path, verbosity=verbosity, show_fig=show_fig, save_fig=save_fig)
-    result["su_state_path"] = su_state_path
-    return result
+            print(f"Simple Update failed at D={D}, h={h:g}", flush=True)
+            return
+        run_chi_scan(model, parameters, tiling, D, su["seed"], output_dir=output_dir, su_state_path=checkpoint, **config["ctmrg"])
+        previous_checkpoint = checkpoint
 
-
-def run_field_sweep(fields: list[float], direction: Literal["up", "down"]) -> None:
-    source_path = None
-    for h in fields:
-        print(f"D=2 | {direction} | h={h:g}", flush=True)
-        result = run_magnetization_point(D=2, h=h, source_path=source_path, sweep_direction=direction)
-        if result["status"] == "su_failed":
-            print(f"Branche {direction} arrêtée à h={h:g}", flush=True)
-            break
-        source_path = result["su_state_path"]
-
-
-def linspace(start: float, stop: float, n: int):
-    if n == 1:
-        return [start]
-    return [round(start + i * (stop - start) / (n - 1),10) for i in range(n)]
-
-
-def arange(start: float, stop: float, step: float) -> list[float]:
-    if step <= 0:
-        raise ValueError(f"step must be positive, got {step}")
-    if start >= stop:
-        raise ValueError(f"must have start < stop, got start={start} >= stop={stop}")
-    values = []
-    h = start
-    while round(h, 10) < stop:
-        values.append(round(h, 10))
-        h += step
-    return values
 
 
 def main() -> None:
-    start_D = campaign_start_D()
-    selected_campaign = (os.environ.get("VTN_CAMPAIGN") == "D3-lowest-energy")
-    first_D = 4 if selected_campaign else start_D
-    D_VALUES = range(first_D, 8)
-    start, stop, step = 1.9, 2.7, .025
-    h_VALUES = arange(start, stop, step)
-    extra_h = arange(2.100, 2.185, 0.005)
-    h_VALUES = sorted(set(h_VALUES + extra_h))
-    points = [(D, h) for D in D_VALUES for h in h_VALUES]
-    if sys.argv[1:] == ["--continuation"]:
-        if start_D != 2:
-            raise ValueError("--continuation requires VTN_START_D=2.")
-        run_field_sweep(h_VALUES, "up")
-        run_field_sweep(h_VALUES[::-1], "down")
+    parser = argparse.ArgumentParser()
+    commands = parser.add_mutually_exclusive_group()
+    commands.add_argument("--prepare", action="store_true")
+    commands.add_argument("--groups", type=Path)
+    commands.add_argument("--task", nargs=2)
+    args = parser.parse_args()
+    if args.prepare:
+        print(prepare_campaign(find_project_root(__file__)))
         return
-    if not points or len(points) != len(set(points)):
-        raise ValueError("The scan grid must contain at least one point and no duplicates.")
-    if sys.argv[1:] == ["--points"]:
-        pp(points)
-        return
-    if sys.argv[1:] == ["--count"]:
-        print(len(points))
-        return
-    if sys.argv[1:] == ["--array-groups"]:
-        groups: dict[int, list[str]] = {}
-        for index, (D, _) in enumerate(points):
+    if args.groups is not None:
+        config, points = read_campaign(args.groups)
+        groups = {}
+        for index, unit in enumerate(work_units(points)):
+            D = unit[0]["D"]
             groups.setdefault(D, []).append(str(index))
         for D, indices in groups.items():
-            print(D, ",".join(indices))
+            print(D, config["scan"]["mode"], ",".join(indices))
         return
-    print(f"\n{len(h_VALUES)} values of h from {start} to {stop}, step = {step}\n")
-    slurm_index = os.environ.get("SLURM_ARRAY_TASK_ID")
-    if slurm_index is None:
-        for D, h in points:
-            print(f"Local | D={D} | h={h}", flush=True)
-            run_magnetization_point(D, h)
+    if args.task:
+        directory, index = args.task
+        launch_dir = Path(directory)
+        config, points = read_campaign(launch_dir)
+        units = work_units(points)
+        task_id = int(index)
+        if not 0 <= task_id < len(units):
+            parser.error(f"Invalid task index: {task_id}")
+        run_unit(launch_dir.parent.parent, config, units[task_id])
         return
-    task_id = int(slurm_index)
-    if not 0 <= task_id < len(points):
-        raise ValueError(f"Task index {task_id} is outside the scan grid.")
-    D, h = points[task_id]
-    print(f"Slurm task {task_id} | D={D} | h={h}", flush=True)
-    result = run_magnetization_point(D, h)
-    if selected_campaign and result["status"] == "su_failed":
-        raise SystemExit(1)
+    launch_dir = prepare_campaign(find_project_root(__file__))
+    config, points = read_campaign(launch_dir)
+    campaign_dir = launch_dir.parent.parent
+    print(f"Campaign: {campaign_dir} | points: {len(points)}", flush=True)
+    for unit in work_units(points):
+        run_unit(campaign_dir, config, unit)
+
 
 
 if __name__ == "__main__":
     main()
+
+
+# Legacy 
+
+# def main() -> None:
+#     root = find_project_root(__file__)
+#     launch_dir = prepare_campaign(root)
+#     config, points = read_campaign(launch_dir)
+#     campaign_dir = launch_dir.parent.parent
+#     print(f"Campaign: {campaign_dir} | points: {len(points)}", flush=True)
+#     for unit in work_units(points):
+#         run_unit(campaign_dir, config, unit)

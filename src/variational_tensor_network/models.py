@@ -126,7 +126,7 @@ def x_shastry_sutherland_bond(JD: float, J1: float, J2: float, h: float = 0.0, *
                      3
 
     JD: double lines (1, 2), (3, 4)
-    J:  solid lines  (2, 3), (2, 4)
+    J1: solid lines  (2, 3), (2, 4)
     J2: dotted lines (1, 3), (1, 4)
     """
     axis_parity = {"r": 0, "d": 1}[direction]
@@ -140,6 +140,29 @@ def x_shastry_sutherland_bond(JD: float, J1: float, J2: float, h: float = 0.0, *
     for i in range(1, 5):
         H -= (h / 4) * spin_z(i, n=4)
     return H
+
+
+def bilayer_bond(JD: float, J1: float, J2: float, h: float = 0.0):
+    r"""
+    1====3
+    | \ /|
+    |  X |
+    |/  \|
+    2====4
+    JD: simple lines   (1, 2), (3, 4)
+    J1: double lines   (1, 3), (2, 4)
+    J2: diagonal lines (1, 4), (2, 3)
+    """
+    H  = heisenberg_term(1, 2, n=4, J=JD/4)
+    H += heisenberg_term(3, 4, n=4, J=JD/4)
+    H += heisenberg_term(1, 3, n=4, J=J1)
+    H += heisenberg_term(2, 4, n=4, J=J1)
+    H += heisenberg_term(1, 4, n=4, J=J2)
+    H += heisenberg_term(2, 3, n=4, J=J2)
+    for i in range(1, 5):
+        H -= (h / 4) * spin_z(i, n=4)
+    return H
+
 
 
 
@@ -167,6 +190,12 @@ MODELS = {
         "d": 4,
         "spins_per_peps_site": 2,
         "label": "Extended Shastry-Sutherland",
+    },
+    "bilayer": {
+        "bond": bilayer_bond,
+        "d" : 4,
+        "spins_per_peps_site": 2,
+        "label": "Bilayer",
     }
 }
 

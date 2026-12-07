@@ -1,5 +1,6 @@
 """Run a chi convergence scan for one PEPS state."""
 
+from variational_tensor_network._utils.path import find_project_root
 from variational_tensor_network.simulation.chi_scan import run_chi_scan
 
 
@@ -27,10 +28,12 @@ def main() -> None:
     max_ctmrg_cycles = 5000
 
     verbosity = 2
-    show_fig = False
+    show_fig = True
     save_fig = False
 
-    run_chi_scan(model_name, parameters_by_model, tiling_name, D, seed, max_chi_iterations=max_chi_iterations , conv_tol_chi=conv_tol_chi, required_stable_chi_iteration=required_stable_chi_iteration, max_ctmrg_cycles=max_ctmrg_cycles, conv_tol_ctmrg=conv_tol_ctmrg, verbosity=verbosity, show_fig=show_fig, save_fig=save_fig)
+    output_dir = find_project_root(__file__) / "data" / "scratch" / "chi"
+
+    run_chi_scan(model_name, parameters_by_model, tiling_name, D, seed, output_dir=output_dir, max_chi_iterations=max_chi_iterations , conv_tol_chi=conv_tol_chi, required_stable_chi_iteration=required_stable_chi_iteration, max_ctmrg_cycles=max_ctmrg_cycles, conv_tol_ctmrg=conv_tol_ctmrg, verbosity=verbosity, show_fig=show_fig, save_fig=save_fig)
 
 
 if __name__ == "__main__":
