@@ -17,14 +17,13 @@ type Shapes = tuple[tuple[int, ...], ...]
 
 
 @lru_cache(maxsize=128)
-def _get_expression(equation: str, shapes: Shapes, strategy: str, memory_limit: int) -> ContractExpression:
+def _get_expression(equation: str, shapes: Shapes, strategy: str) -> ContractExpression:
     key = {
         "schema": 1,
         "opt_einsum_version": oe.__version__,
         "equation": equation,
         "shapes": [list(shape) for shape in shapes],
         "strategy": strategy,
-        "memory_limit": memory_limit,
         "use_blas": True,
     }
     key_bytes = json.dumps(key, sort_keys=True).encode("utf-8")
@@ -36,11 +35,9 @@ def _get_expression(equation: str, shapes: Shapes, strategy: str, memory_limit: 
         optimize = [tuple(step) for step in saved["path"]]
     else:
         optimize = strategy
-    path, info = oe.contract_path(equation, *shapes, shapes=True, optimize=optimize, memory_limit=memory_limit)
+    path, _ = oe.contract_path(equation, *shapes, shapes=True, optimize=optimize)
     if len(path) != len(shapes) - 1 or any(len(step) != 2 or step[0] == step[1] for step in path):
         raise ValueError("Expected a complete pairwise contraction path.")
-    if info.largest_intermediate > memory_limit:
-        raise MemoryError(f"Largest intermediate: {info.largest_intermediate} elements, limit: {memory_limit}.")
     expression = oe.contract_expression(equation, *shapes, optimize=path)
     if isinstance(optimize, str):
         CACHE_DIR.mkdir(parents=True, exist_ok=True)
@@ -50,8 +47,8 @@ def _get_expression(equation: str, shapes: Shapes, strategy: str, memory_limit: 
     return expression
 
 
-def cached_einsum(equation: str, *operands: Tensor, strategy: str = "auto-hq", memory_limit: int = 2**30) -> Tensor:
+def cached_einsum(equation: str, *operands: Tensor, strategy: str = "auto-hq") -> Tensor:
     """Contract current tensors with an expression cached by operand shapes."""
     shapes = tuple(tuple(tensor.shape) for tensor in operands)
-    expression = _get_expression(equation, shapes, strategy, memory_limit)
+    expression = _get_expression(equation, shapes, strategy)
     return expression(*operands, backend="torch")

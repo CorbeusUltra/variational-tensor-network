@@ -1,10 +1,16 @@
-campaign = "bilayer-broken-symmetry" # campaign = "frustrated-bilayer-final-test" #
 transfer = "summary"  # "summary" or "full"
 
+campaign = "bilayer-broken-symmetry-h-sweep" # "bilayer-broken-symmetry" # campaign = "frustrated-bilayer-final-test" #
+
+
 [plot]
-mode = "combined"     # "combined", "separate", "energy", "magnetization"
-scan = "independent"  # "independent" or "continuation"
-# D = [3]             # optional for independent scans, one D for continuation
+mode = "combined"
+scan = "overlay"
+
+# [plot]
+# mode = "combined"     # "combined", "separate", "energy", "magnetization"
+# scan = "independent"  # "independent" or "continuation"
+# # D = [3]             # optional for independent scans, one D for continuation
 
 [point]
 scan_id = "19408c0f681d783044a68c46d3ab763f144d2e0244b27093f596196a78b0e47a" # converged point for "bilayer-broken-symmetry"

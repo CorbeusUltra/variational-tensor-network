@@ -1,5 +1,5 @@
 [campaign]
-name = "bilayer-broken-symmetry"
+name = "bilayer-broken-symmetry-h-sweep"
 
 [model]
 name = "bilayer"
@@ -10,15 +10,19 @@ JD = 1.0
 J1 = 0.35
 J2 = 0.25
 
-[grid]
-D = [2, 3]
-h = {start = 0.0, stop = 3.1, step = 0.1}
+# [grid]
+# D = [2, 3]
+# h = {start = 0.0, stop = 3.1, step = 0.1}
 
-# [scan]
-# mode = "independent"
+[grid]
+D = [2]
+h = {start = 1.7, stop = 2.35, step = 0.05}
+
+[scan]
+mode = "continuation" # "independent" # "continuation" #
 
 [initialization]
-method = "auto"
+method = "auto" # "nearby_h" #
 min_source_D = 2
 
 # [su]

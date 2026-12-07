@@ -7,6 +7,7 @@ import matplotlib.pyplot as plt
 from variational_tensor_network._utils.path import find_project_root
 from variational_tensor_network.campaign import read_results
 from variational_tensor_network.plots._utils import finish_plot
+from variational_tensor_network.plots.observables import style_for_D
 
 show_fig = True
 save_fig = False
@@ -14,15 +15,15 @@ save_fig = False
 
 def plot_correlation_length(curves: dict[int, dict[float, dict[str, float | None]]], mag_curves: dict[int, dict[float, float]], *, direction: str, show: bool = False, output_path: Path | None = None) -> None:
     fig, (ax_mag, ax_xi) = plt.subplots(2, 1, sharex=True, figsize=(8, 6))
-    for index, (D, by_field) in enumerate(sorted(curves.items())):
-        color = f"C{index}"
+    for D, by_field in sorted(curves.items()):
+        marker, color = style_for_D(D)
         fields = sorted(by_field)
         magnetizations = [mag_curves[D][h] for h in fields]
-        ax_mag.plot(fields, magnetizations, "o-", ms=4, color=color, label=f"D={D}")
+        ax_mag.plot(fields, magnetizations, marker=marker, color=color, ms=4, label=f"D={D}")
         for cut, marker in enumerate(("o", "x")):
             channel = f"{direction}{cut}"
             values = [by_field[h][channel] for h in fields]
-            ax_xi.plot(fields, [nan if value is None else value for value in values], marker=marker, linestyle="none", ms=5, color=color, markerfacecolor="none", label=f"D={D}, {channel}")
+            ax_xi.plot(fields, [nan if value is None else value for value in values], marker=marker, ms=5, color=color, markerfacecolor="none", label=f"D={D}, {channel}")
     ax_mag.set_ylabel(r"$m_z/m_{\rm sat}$")
     ax_xi.set(xlabel=r"$h$", ylabel=rf"$1/\xi_{direction}$")
     ax_mag.legend()
